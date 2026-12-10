@@ -1,0 +1,177 @@
+import { useState, type FormEvent } from 'react';
+import { BookOpen, Flame, Sparkles } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+
+interface AuthGateProps {
+  onUseDemoMode: () => void;
+}
+
+export function AuthGate({ onUseDemoMode }: AuthGateProps) {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!supabase) return;
+
+    setSubmitting(true);
+    setError(null);
+    setInfoMessage(null);
+
+    if (mode === 'login') {
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (signInErr) {
+        setError(signInErr.message);
+      }
+    } else {
+      const { data, error: signUpErr } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            display_name: displayName.trim() || email.split('@')[0],
+          },
+        },
+      });
+      if (signUpErr) {
+        setError(signUpErr.message);
+      } else if (!data.session) {
+        setInfoMessage('Pendaftaran berhasil! Cek email kamu untuk konfirmasi akun sebelum masuk.');
+      }
+    }
+
+    setSubmitting(false);
+  };
+
+  return (
+    <main className="app-shell">
+      <div className="card composer-stack" style={{ marginTop: 24 }}>
+        <div className="card-header-row">
+          <div>
+            <h1 className="brand-title">Jurnal Belajar Bahasa</h1>
+            <p className="brand-subtitle">
+              Catat perjalanan belajarmu, list vocab harian, auto-Pinyin Mandarin, dan jaga api streak.
+            </p>
+          </div>
+          <div className="flame-badge lit" aria-hidden="true">
+            <Flame size={22} />
+          </div>
+        </div>
+
+        <div className="filter-pills" role="tablist" aria-label="Mode autentikasi">
+          <button
+            type="button"
+            className={`filter-pill ${mode === 'login' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('login');
+              setError(null);
+            }}
+          >
+            Masuk
+          </button>
+          <button
+            type="button"
+            className={`filter-pill ${mode === 'register' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('register');
+              setError(null);
+            }}
+          >
+            Daftar Akun Baru
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="composer-stack">
+          {mode === 'register' && (
+            <div className="field-group">
+              <label className="field-label" htmlFor="auth-name">
+                Nama Panggilan
+              </label>
+              <input
+                id="auth-name"
+                type="text"
+                className="input"
+                placeholder="Mis. Budi"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+              />
+            </div>
+          )}
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="auth-email">
+              Email
+            </label>
+            <input
+              id="auth-email"
+              type="email"
+              className="input"
+              required
+              placeholder="nama@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="auth-password">
+              Kata Sandi
+            </label>
+            <input
+              id="auth-password"
+              type="password"
+              className="input"
+              required
+              minLength={6}
+              placeholder="Minimal 6 karakter"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+
+          {error && <p className="error-text">{error}</p>}
+          {infoMessage && (
+            <div className="notice-banner">
+              <span>{infoMessage}</span>
+            </div>
+          )}
+
+          <button type="submit" className="btn-primary" disabled={submitting}>
+            <BookOpen size={16} />
+            {submitting
+              ? 'Memproses...'
+              : mode === 'login'
+                ? 'Masuk ke Jurnal'
+                : 'Buat Akun & Mulai Jurnal'}
+          </button>
+        </form>
+
+        <div
+          style={{
+            borderTop: '1px dashed var(--line)',
+            paddingTop: 12,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          <span className="soft-text">Ingin coba tampilan dulu tanpa login?</span>
+          <button type="button" className="btn-ghost" onClick={onUseDemoMode}>
+            <Sparkles size={15} />
+            Coba Mode Lokal
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}
