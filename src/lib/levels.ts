@@ -19,11 +19,11 @@ export interface MasteryMeta {
 }
 
 export const MASTERY_SCALE: MasteryMeta[] = [
-  { score: 1, label: 'Baru Kenal', percent: 20, tone: 'low' },
-  { score: 2, label: 'Masih Samar', percent: 40, tone: 'low' },
-  { score: 3, label: 'Lumayan Oke', percent: 60, tone: 'mid' },
-  { score: 4, label: 'Sudah Lancar', percent: 80, tone: 'high' },
-  { score: 5, label: 'Sangat Hafal', percent: 100, tone: 'high' },
+  { score: 1, label: 'New', percent: 20, tone: 'low' },
+  { score: 2, label: 'Familiar', percent: 40, tone: 'low' },
+  { score: 3, label: 'Getting It', percent: 60, tone: 'mid' },
+  { score: 4, label: 'Confident', percent: 80, tone: 'high' },
+  { score: 5, label: 'Mastered', percent: 100, tone: 'high' },
 ];
 
 export function getMasteryMeta(score: number): MasteryMeta {
@@ -40,9 +40,9 @@ export function getLevelSystemForLanguage(
 ): { kind: 'cefr' | 'hsk' | 'none'; options: readonly string[] } {
   if (!language) return { kind: 'none', options: [] };
   const slug = language.slug.toLowerCase();
-  const name = language.name.toLowerCase();
+  const name = language.name.trim().toLowerCase();
 
-  if (slug === 'inggris' || name === 'inggris' || name === 'english') {
+  if (slug === 'inggris' || slug === 'english' || name === 'inggris' || name === 'english') {
     return { kind: 'cefr', options: ENGLISH_LEVELS };
   }
   if (slug === 'mandarin' || name === 'mandarin' || language.phonetic_mode === 'pinyin') {
@@ -55,7 +55,6 @@ function lookupEnglishWord(token: string): (typeof ENGLISH_LEVELS)[number] | nul
   if (!token) return null;
   if (CEFR_MAP[token]) return CEFR_MAP[token];
 
-  // Lightweight inflection fallbacks so plural/conjugated English words still resolve automatically
   const candidates: string[] = [];
   if (token.endsWith('ies') && token.length > 4) {
     candidates.push(`${token.slice(0, -3)}y`);
@@ -102,7 +101,6 @@ function detectMandarinHskLevel(rawWord: string): string | null {
     return `HSK ${Math.max(1, Math.min(6, exact))}`;
   }
 
-  // Fallback for compounds/short phrases: take highest HSK level of its Hanzi characters
   const chars = Array.from(cleaned).filter((ch) => /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch));
   if (chars.length === 0) return null;
 
@@ -143,7 +141,7 @@ function detectEnglishCefrLevel(rawWord: string): string | null {
 }
 
 /**
- * Automatically detects HSK 1-5 (Mandarin) or CEFR A1-C2 (English) level from the built-in bank.
+ * Automatically detects HSK 1-6 (Mandarin) or CEFR A1-C2 (English) level from the built-in bank.
  */
 export function detectVocabLevel(
   word: string,

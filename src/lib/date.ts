@@ -24,18 +24,18 @@ export function shiftIsoDate(isoDate: string, deltaDays: number): string {
 }
 
 /**
- * Formats YYYY-MM-DD in readable Indonesian date format.
+ * Formats YYYY-MM-DD in readable English date format.
  */
-export function formatIndonesianDate(isoDate: string, localToday = getLocalToday()): string {
-  if (isoDate === localToday) return 'Hari Ini';
-  if (isoDate === shiftIsoDate(localToday, -1)) return 'Kemarin';
+export function formatDisplayDate(isoDate: string, localToday = getLocalToday()): string {
+  if (isoDate === localToday) return 'Today';
+  if (isoDate === shiftIsoDate(localToday, -1)) return 'Yesterday';
 
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  return new Intl.DateTimeFormat('id-ID', {
+  return new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
-    day: 'numeric',
     month: 'short',
+    day: 'numeric',
     year: 'numeric',
     timeZone: 'UTC',
   }).format(dt);
@@ -113,7 +113,7 @@ export function computeLocalStreak(
   };
 }
 
-const SHORT_DAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const SHORT_DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
  * Builds a 7-day trailing strip ending on localToday.

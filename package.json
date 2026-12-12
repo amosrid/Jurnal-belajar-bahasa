@@ -12,10 +12,12 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
+    "es-hangul": "^2.4.0",
     "lucide-react": "^1.89.0",
     "pinyin-pro": "^3.29.5",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "wanakana": "^5.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

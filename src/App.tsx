@@ -1,20 +1,30 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookMarked, BookOpen } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BookMarked, BookOpen, X } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
+import { CozyShelfPet } from './components/CozyShelfPet';
 import { CustomLanguageModal } from './components/CustomLanguageModal';
 import { HeaderStreak } from './components/HeaderStreak';
 import { JournalComposer } from './components/JournalComposer';
 import { JournalFeed } from './components/JournalFeed';
 import { LanguageSelector } from './components/LanguageSelector';
+import { ModalDialog } from './components/ModalDialog';
 import { SettingsModal } from './components/SettingsModal';
 import { VocabBankView } from './components/VocabBankView';
 import { VocabDetailModal } from './components/VocabDetailModal';
-import { useJournal } from './hooks/useJournal';
+import { useJournal, type AddVocabPayload } from './hooks/useJournal';
 import { useLanguages } from './hooks/useLanguages';
 import { useStreak } from './hooks/useStreak';
+import {
+  getLanguageCheer,
+  loadCompanionPrefs,
+  saveCompanionPrefs,
+  type CompanionPrefs,
+  type CompanionReaction,
+} from './lib/companion';
 import { buildTrailingWeekStrip, getLocalToday } from './lib/date';
 import { normalizeVocabWord } from './lib/levels';
 import { DEMO_USER_ID, resetLocalState } from './lib/localStore';
+import { formatLanguageName } from './lib/phonetics';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import type { PhoneticMode, VocabBankItem, VocabItem } from './types/journal';
 
@@ -29,6 +39,25 @@ export function App() {
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [inspectedBankId, setInspectedBankId] = useState<string | null>(null);
+  const [pendingDeleteLangId, setPendingDeleteLangId] = useState<string | null>(null);
+  const [companionPrefs, setCompanionPrefs] = useState<CompanionPrefs>(() =>
+    loadCompanionPrefs()
+  );
+  const [companionReaction, setCompanionReaction] = useState<CompanionReaction | null>(null);
+  const welcomedUserRef = useRef<string | null>(null);
+  const [undoToast, setUndoToast] = useState<{
+    word: string;
+    restorePayload: AddVocabPayload;
+  } | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) {
+        window.clearTimeout(undoTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -52,6 +81,26 @@ export function App() {
   }, []);
 
   const effectiveUserId = useDemoMode ? DEMO_USER_ID : supabaseUserId;
+
+  useEffect(() => {
+    if (!effectiveUserId) {
+      welcomedUserRef.current = null;
+      return;
+    }
+    if (companionPrefs.mode === 'hidden' || welcomedUserRef.current === effectiveUserId) {
+      return;
+    }
+    welcomedUserRef.current = effectiveUserId;
+    const timer = window.setTimeout(() => {
+      setCompanionReaction({
+        id: Date.now(),
+        text: 'Welcome! 加油! Jiāyóu!',
+        pose: 'celebrate',
+        durationMs: 4200,
+      });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [effectiveUserId, companionPrefs.mode]);
 
   const {
     languages,
@@ -144,6 +193,111 @@ export function App() {
     [updateDailyTarget, fetchEntries, syncStreak]
   );
 
+  const handleDeleteVocab = useCallback(
+    async (journalId: string, vocabId: string) => {
+      const entry = entries.find((e) => e.id === journalId);
+      const item = entry?.vocab_items?.find((v) => v.id === vocabId);
+      const bankItem = item?.bank_id ? vocabBank.find((b) => b.id === item.bank_id) : undefined;
+
+      await deleteVocabItem(journalId, vocabId);
+
+      if (entry && item) {
+        if (undoTimerRef.current) {
+          window.clearTimeout(undoTimerRef.current);
+        }
+        setUndoToast({
+          word: item.word,
+          restorePayload: {
+            languageId: entry.language_id,
+            entryDate: entry.entry_date,
+            word: item.word,
+            reading: item.reading,
+            meaning: item.meaning,
+            level: bankItem?.level ?? item.level,
+            initialMastery: bankItem?.mastery_score ?? 1,
+            dailyTarget: entry.target_snapshot,
+          },
+        });
+        undoTimerRef.current = window.setTimeout(() => {
+          setUndoToast(null);
+          undoTimerRef.current = null;
+        }, 5000);
+      }
+    },
+    [entries, vocabBank, deleteVocabItem]
+  );
+
+  const handleUndoDelete = useCallback(async () => {
+    if (!undoToast) return;
+    if (undoTimerRef.current) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    const payload = undoToast.restorePayload;
+    setUndoToast(null);
+    await addVocabItem(payload);
+  }, [undoToast, addVocabItem]);
+
+  const pendingDeleteLang = useMemo(
+    () => languages.find((l) => l.id === pendingDeleteLangId) ?? null,
+    [languages, pendingDeleteLangId]
+  );
+
+  const handleChangeCompanionPrefs = useCallback((next: CompanionPrefs) => {
+    setCompanionPrefs(next);
+    saveCompanionPrefs(next);
+  }, []);
+
+  const handleClearCompanionReaction = useCallback(() => {
+    setCompanionReaction(null);
+  }, []);
+
+  const handleSelectLanguage = useCallback(
+    (id: string) => {
+      setActiveLanguageId(id);
+      const selected = languages.find((l) => l.id === id);
+      if (selected && companionPrefs.mode !== 'hidden') {
+        setCompanionReaction({
+          id: Date.now(),
+          text: getLanguageCheer(selected),
+          pose: null,
+          durationMs: 2600,
+        });
+      }
+    },
+    [setActiveLanguageId, languages, companionPrefs.mode]
+  );
+
+  const handleAddVocabWithCompanion = useCallback(
+    async (payload: AddVocabPayload) => {
+      const res = await addVocabItem(payload);
+      if (res.ok && companionPrefs.mode !== 'hidden') {
+        const justReachedGoal =
+          !streak.completed_today &&
+          payload.entryDate === localToday &&
+          streak.today_vocab_total + 1 >= dailyTarget;
+
+        if (justReachedGoal) {
+          setCompanionReaction({
+            id: Date.now(),
+            text: 'Daily goal reached!',
+            pose: 'celebrate',
+            durationMs: 4500,
+          });
+        } else {
+          setCompanionReaction({
+            id: Date.now(),
+            text: res.isRepeat ? 'Mastery +1!' : 'Noted! +1 vocab',
+            pose: 'study',
+            durationMs: 3000,
+          });
+        }
+      }
+      return res;
+    },
+    [addVocabItem, companionPrefs.mode, streak.completed_today, streak.today_vocab_total, localToday, dailyTarget]
+  );
+
   const handleSignOut = async () => {
     if (useDemoMode) {
       if (isSupabaseConfigured) {
@@ -164,7 +318,7 @@ export function App() {
       <main className="app-shell">
         <div className="card">
           <p className="muted-text" style={{ margin: 0 }}>
-            Memuat jurnal belajarmu...
+            Loading your language journal...
           </p>
         </div>
       </main>
@@ -180,9 +334,9 @@ export function App() {
       {!isSupabaseConfigured && (
         <div className="notice-banner" role="status">
           <span>
-            Mode Lokal aktif (belum terhubung ke Supabase). Tambahkan{' '}
-            <code>VITE_SUPABASE_URL</code> dan <code>VITE_SUPABASE_ANON_KEY</code> di{' '}
-            <code>.env</code> untuk sinkronisasi cloud.
+            Local Mode active (not connected to Supabase). Add{' '}
+            <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to{' '}
+            <code>.env</code> for cloud sync.
           </span>
         </div>
       )}
@@ -197,6 +351,20 @@ export function App() {
         streak={streak}
         weekStrip={weekStrip}
         isDemoMode={useDemoMode}
+        shelfPet={
+          companionPrefs.mode !== 'hidden' && companionPrefs.placement === 'shelf' ? (
+            <CozyShelfPet
+              prefs={companionPrefs}
+              streak={streak}
+              activeLanguage={activeLanguage}
+              languages={languages}
+              vocabBank={vocabBank}
+              reaction={companionReaction}
+              onClearReaction={handleClearCompanionReaction}
+              onTriggerReaction={setCompanionReaction}
+            />
+          ) : undefined
+        }
         onOpenSettings={() => setSettingsModalOpen(true)}
         onSignOut={handleSignOut}
       />
@@ -204,19 +372,19 @@ export function App() {
       <LanguageSelector
         languages={languages}
         activeLanguageId={activeLanguageId}
-        onSelect={setActiveLanguageId}
+        onSelect={handleSelectLanguage}
         onOpenAddCustom={() => setCustomModalOpen(true)}
-        onDeleteCustom={(id) => void deleteCustomLanguage(id)}
+        onDeleteCustom={(id) => setPendingDeleteLangId(id)}
       />
 
-      <nav className="view-tabs" aria-label="Menu utama">
+      <nav className="view-tabs" aria-label="Main navigation">
         <button
           type="button"
           className={`view-tab ${activeTab === 'journal' ? 'active' : ''}`}
           onClick={() => setActiveTab('journal')}
         >
           <BookOpen size={15} />
-          Jurnal Harian
+          Daily Journal
         </button>
         <button
           type="button"
@@ -224,7 +392,7 @@ export function App() {
           onClick={() => setActiveTab('bank')}
         >
           <BookMarked size={15} />
-          Bank Vocab ({vocabBank.length})
+          Vocab Bank ({vocabBank.length})
         </button>
       </nav>
 
@@ -241,8 +409,8 @@ export function App() {
             savingNotes={savingNotes}
             onChangeDate={setSelectedDate}
             onSaveNotes={saveNotes}
-            onAddVocab={addVocabItem}
-            onDeleteVocab={deleteVocabItem}
+            onAddVocab={handleAddVocabWithCompanion}
+            onDeleteVocab={handleDeleteVocab}
             onInspectVocab={handleInspectVocabItem}
           />
 
@@ -261,6 +429,7 @@ export function App() {
         </>
       ) : (
         <VocabBankView
+          key={activeLanguage?.id ?? 'none'}
           vocabBank={vocabBank}
           entries={entries}
           languages={languages}
@@ -282,6 +451,8 @@ export function App() {
         onClose={() => setSettingsModalOpen(false)}
         dailyTarget={dailyTarget}
         isDemoMode={useDemoMode}
+        companionPrefs={companionPrefs}
+        onChangeCompanionPrefs={handleChangeCompanionPrefs}
         onSaveTarget={handleSaveTarget}
         onResetDemoData={
           useDemoMode
@@ -303,6 +474,89 @@ export function App() {
         localToday={localToday}
         onUpdateBankItem={updateBankItem}
       />
+
+      <ModalDialog
+        open={Boolean(pendingDeleteLang)}
+        onClose={() => setPendingDeleteLangId(null)}
+        title={
+          pendingDeleteLang
+            ? `Delete ${formatLanguageName(pendingDeleteLang)}?`
+            : 'Delete Custom Language?'
+        }
+        titleId="delete-lang-dialog-title"
+      >
+        <div className="composer-stack">
+          <p className="muted-text" style={{ margin: 0 }}>
+            Deleting this custom language will permanently remove all of its journal entries and Vocab Bank words. This action cannot be undone.
+          </p>
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="btn-ghost"
+              autoFocus
+              onClick={() => setPendingDeleteLangId(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn-danger"
+              onClick={() => {
+                if (pendingDeleteLang) {
+                  void deleteCustomLanguage(pendingDeleteLang.id);
+                }
+                setPendingDeleteLangId(null);
+              }}
+            >
+              Delete Language
+            </button>
+          </div>
+        </div>
+      </ModalDialog>
+
+      {undoToast && (
+        <div className="undo-toast" role="status" aria-live="polite">
+          <span>
+            Removed &ldquo;{undoToast.word}&rdquo;
+          </span>
+          <div className="undo-toast-actions">
+            <button
+              type="button"
+              className="undo-toast-btn"
+              onClick={() => void handleUndoDelete()}
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              className="undo-toast-close"
+              aria-label="Dismiss notification"
+              onClick={() => {
+                if (undoTimerRef.current) {
+                  window.clearTimeout(undoTimerRef.current);
+                  undoTimerRef.current = null;
+                }
+                setUndoToast(null);
+              }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {companionPrefs.mode !== 'hidden' && companionPrefs.placement === 'floating' && (
+        <CozyShelfPet
+          prefs={companionPrefs}
+          streak={streak}
+          activeLanguage={activeLanguage}
+          languages={languages}
+          vocabBank={vocabBank}
+          reaction={companionReaction}
+          onClearReaction={handleClearCompanionReaction}
+          onTriggerReaction={setCompanionReaction}
+        />
+      )}
     </main>
   );
 }

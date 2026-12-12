@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { BookOpen, Flame, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { ShelfPetSprites } from './ShelfPetSprites';
 
 interface AuthGateProps {
   onUseDemoMode: () => void;
@@ -44,7 +45,7 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
       if (signUpErr) {
         setError(signUpErr.message);
       } else if (!data.session) {
-        setInfoMessage('Pendaftaran berhasil! Cek email kamu untuk konfirmasi akun sebelum masuk.');
+        setInfoMessage('Sign up successful! 加油! Jiāyóu! Check your email to confirm your account before signing in.');
       }
     }
 
@@ -56,9 +57,9 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
       <div className="card composer-stack" style={{ marginTop: 24 }}>
         <div className="card-header-row">
           <div>
-            <h1 className="brand-title">Jurnal Belajar Bahasa</h1>
+            <h1 className="brand-title">Language Learning Journal</h1>
             <p className="brand-subtitle">
-              Catat perjalanan belajarmu, list vocab harian, auto-Pinyin Mandarin, dan jaga api streak.
+              Track your daily language journey, build your vocab bank, auto-convert Pinyin & Korean romanization, and keep your streak alive.
             </p>
           </div>
           <div className="flame-badge lit" aria-hidden="true">
@@ -66,7 +67,21 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
           </div>
         </div>
 
-        <div className="filter-pills" role="tablist" aria-label="Mode autentikasi">
+        <div className="auth-welcome-banner" role="status">
+          <ShelfPetSprites species="red-panda" pose="celebrate" size={44} />
+          <div>
+            <strong className="auth-welcome-title">
+              {mode === 'login' ? 'Welcome back! 加油! Jiāyóu!' : 'Welcome! 加油! Jiāyóu!'}
+            </strong>
+            <p className="muted-text" style={{ margin: 0, fontSize: '0.82rem' }}>
+              {mode === 'login'
+                ? "Let's keep your language streak glowing today."
+                : 'Start your language learning journey today.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="filter-pills" role="tablist" aria-label="Authentication mode">
           <button
             type="button"
             className={`filter-pill ${mode === 'login' ? 'active' : ''}`}
@@ -75,7 +90,7 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
               setError(null);
             }}
           >
-            Masuk
+            Sign In
           </button>
           <button
             type="button"
@@ -85,7 +100,7 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
               setError(null);
             }}
           >
-            Daftar Akun Baru
+            Create Account
           </button>
         </div>
 
@@ -93,13 +108,13 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
           {mode === 'register' && (
             <div className="field-group">
               <label className="field-label" htmlFor="auth-name">
-                Nama Panggilan
+                Display Name
               </label>
               <input
                 id="auth-name"
                 type="text"
                 className="input"
-                placeholder="Mis. Budi"
+                placeholder="e.g. Alex"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
               />
@@ -115,7 +130,7 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
               type="email"
               className="input"
               required
-              placeholder="nama@email.com"
+              placeholder="name@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -123,7 +138,7 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
 
           <div className="field-group">
             <label className="field-label" htmlFor="auth-password">
-              Kata Sandi
+              Password
             </label>
             <input
               id="auth-password"
@@ -131,7 +146,7 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
               className="input"
               required
               minLength={6}
-              placeholder="Minimal 6 karakter"
+              placeholder="At least 6 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -147,10 +162,10 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
           <button type="submit" className="btn-primary" disabled={submitting}>
             <BookOpen size={16} />
             {submitting
-              ? 'Memproses...'
+              ? 'Processing...'
               : mode === 'login'
-                ? 'Masuk ke Jurnal'
-                : 'Buat Akun & Mulai Jurnal'}
+                ? 'Sign In to Journal'
+                : 'Create Account & Start'}
           </button>
         </form>
 
@@ -165,10 +180,10 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
             flexWrap: 'wrap',
           }}
         >
-          <span className="soft-text">Ingin coba tampilan dulu tanpa login?</span>
+          <span className="soft-text">Want to try the app first without signing in?</span>
           <button type="button" className="btn-ghost" onClick={onUseDemoMode}>
             <Sparkles size={15} />
-            Coba Mode Lokal
+            Try Local Mode
           </button>
         </div>
       </div>

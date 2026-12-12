@@ -1,4 +1,4 @@
-export type PhoneticMode = 'none' | 'pinyin' | 'romaji';
+export type PhoneticMode = 'none' | 'pinyin' | 'romaji' | 'korean';
 
 export interface Profile {
   id: string;

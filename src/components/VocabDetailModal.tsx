@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Calendar, Check } from 'lucide-react';
-import { formatIndonesianDate } from '../lib/date';
+import { Calendar, Check, Volume2 } from 'lucide-react';
+import { formatDisplayDate } from '../lib/date';
 import { getLevelSystemForLanguage, getMasteryMeta, MASTERY_SCALE } from '../lib/levels';
+import { formatLanguageName, getJapaneseScriptLabel, isJapaneseLanguage, isKoreanLanguage } from '../lib/phonetics';
+import { isSpeechSupported, speakWord } from '../lib/speech';
 import { getStudyHistoryForBankItem } from '../lib/vocabBankLogic';
 import type { JournalEntry, Language, VocabBankItem } from '../types/journal';
 import { ModalDialog } from './ModalDialog';
@@ -35,8 +37,8 @@ export function VocabDetailModal({
 
   if (!bankItem) {
     return (
-      <ModalDialog open={open} onClose={onClose} title="Detail Vocab" titleId="vocab-detail-title">
-        <p className="muted-text">Vocab tidak ditemukan.</p>
+      <ModalDialog open={open} onClose={onClose} title="Vocab Details" titleId="vocab-detail-title">
+        <p className="muted-text">Vocab entry not found.</p>
       </ModalDialog>
     );
   }
@@ -44,6 +46,11 @@ export function VocabDetailModal({
   const levelSystem = getLevelSystemForLanguage(language);
   const mastery = getMasteryMeta(bankItem.mastery_score);
   const history = getStudyHistoryForBankItem(entries, bankItem);
+  const isKorean = isKoreanLanguage(language);
+  const scriptLabel = isJapaneseLanguage(language) ? getJapaneseScriptLabel(bankItem.word) : null;
+  const showReading = language?.phonetic_mode !== 'none' || isKorean || Boolean(reading);
+  const showLevel = levelSystem.options.length > 0;
+  const canSpeak = isSpeechSupported() && Boolean(bankItem.word.trim());
 
   const handleSaveDetails = async (e: FormEvent) => {
     e.preventDefault();
@@ -68,18 +75,33 @@ export function VocabDetailModal({
       title={bankItem.word}
       titleId="vocab-detail-title"
     >
-      <div className="composer-stack">
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          {language && <span className="journal-lang-chip">{language.name}</span>}
-          {bankItem.level && <span className="level-badge">{bankItem.level}</span>}
-          <span className={`mastery-pill tone-${mastery.tone}`}>
-            {mastery.percent}% • {mastery.label}
-          </span>
+      <div className="vocab-detail-stack">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            {language && <span className="journal-lang-chip">{formatLanguageName(language)}</span>}
+            {scriptLabel && <span className="script-badge">{scriptLabel}</span>}
+            {bankItem.level && <span className="level-badge">{bankItem.level}</span>}
+            <span className={`mastery-pill tone-${mastery.tone}`}>
+              {mastery.percent}% • {mastery.label}
+            </span>
+          </div>
+
+          {canSpeak && (
+            <button
+              type="button"
+              className="btn-ghost listen-btn"
+              onClick={() => speakWord(bankItem.word, language)}
+              title={`Listen to ${bankItem.word}`}
+            >
+              <Volume2 size={14} />
+              Listen
+            </button>
+          )}
         </div>
 
         <div className="field-group">
-          <span className="field-label">Seberapa Oke Kamu dengan Vocab Ini?</span>
-          <div className="mastery-picker" role="group" aria-label="Tingkat penguasaan vocab">
+          <span className="field-label">How well do you know this word?</span>
+          <div className="mastery-picker" role="group" aria-label="Vocab mastery level">
             {MASTERY_SCALE.map((step) => {
               const active = bankItem.mastery_score === step.score;
               return (
@@ -99,11 +121,11 @@ export function VocabDetailModal({
 
         <div className="field-group">
           <span className="field-label">
-            <span>Kapan Pernah Belajar Ini ({history.length}x)</span>
+            <span>Study Dates ({history.length}x)</span>
           </span>
           {history.length === 0 ? (
             <p className="soft-text" style={{ margin: 0 }}>
-              Belum ada riwayat tanggal tercatat.
+              No study dates recorded yet.
             </p>
           ) : (
             <ul className="study-history-list">
@@ -111,8 +133,8 @@ export function VocabDetailModal({
                 <li key={occ.vocabItemId} className="study-history-item">
                   <div className="study-history-top">
                     <span className="study-history-date">
-                      <Calendar size={14} />
-                      {formatIndonesianDate(occ.entryDate, localToday)}
+                      <Calendar size={13} />
+                      {formatDisplayDate(occ.entryDate, localToday)}
                     </span>
                     <span className="soft-text">{occ.entryDate}</span>
                   </div>
@@ -125,46 +147,58 @@ export function VocabDetailModal({
           )}
         </div>
 
-        <form onSubmit={handleSaveDetails} className="composer-stack" style={{ paddingTop: 6, borderTop: '1px dashed var(--line)' }}>
-          {(language?.phonetic_mode !== 'none' || reading) && (
-            <div className="field-group">
-              <label className="field-label" htmlFor="detail-reading">
-                {language?.phonetic_mode === 'pinyin' ? 'Pinyin' : 'Pelafalan'}
-              </label>
-              <input
-                id="detail-reading"
-                type="text"
-                className="input"
-                value={reading}
-                onChange={(e) => setReading(e.target.value)}
-              />
-            </div>
-          )}
+        <form
+          onSubmit={handleSaveDetails}
+          className="vocab-detail-stack"
+          style={{ paddingTop: 8, borderTop: '1px dashed var(--line)' }}
+        >
+          {(showReading || showLevel) && (
+            <div className="vocab-form-grid">
+              {showReading && (
+                <div className={`field-group ${showLevel ? '' : 'span-2'}`}>
+                  <label className="field-label" htmlFor="detail-reading">
+                    {language?.phonetic_mode === 'pinyin'
+                      ? 'Pinyin'
+                      : isKorean
+                        ? 'Romanization'
+                        : 'Reading'}
+                  </label>
+                  <input
+                    id="detail-reading"
+                    type="text"
+                    className="input"
+                    value={reading}
+                    onChange={(e) => setReading(e.target.value)}
+                  />
+                </div>
+              )}
 
-          {levelSystem.options.length > 0 && (
-            <div className="field-group">
-              <label className="field-label" htmlFor="detail-level">
-                {levelSystem.kind === 'hsk' ? 'Level HSK (Mandarin)' : 'Level CEFR (Inggris)'}
-              </label>
-              <select
-                id="detail-level"
-                className="select"
-                value={level}
-                onChange={(e) => setLevel(e.target.value)}
-              >
-                <option value="">Belum ditentukan</option>
-                {levelSystem.options.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
+              {showLevel && (
+                <div className={`field-group ${showReading ? '' : 'span-2'}`}>
+                  <label className="field-label" htmlFor="detail-level">
+                    {levelSystem.kind === 'hsk' ? 'HSK Level' : 'CEFR Level'}
+                  </label>
+                  <select
+                    id="detail-level"
+                    className="select"
+                    value={level}
+                    onChange={(e) => setLevel(e.target.value)}
+                  >
+                    <option value="">Not set</option>
+                    {levelSystem.options.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           )}
 
           <div className="field-group">
             <label className="field-label" htmlFor="detail-meaning">
-              Arti / Catatan
+              Meaning / Note
             </label>
             <input
               id="detail-meaning"
@@ -175,13 +209,13 @@ export function VocabDetailModal({
             />
           </div>
 
-          <div className="dialog-actions">
+          <div className="dialog-actions" style={{ marginTop: 6 }}>
             <button type="button" className="btn-ghost" onClick={onClose}>
-              Tutup
+              Close
             </button>
             <button type="submit" className="btn-primary" disabled={saving}>
               <Check size={15} />
-              {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+              {saving ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
         </form>

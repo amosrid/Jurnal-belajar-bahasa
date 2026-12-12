@@ -140,7 +140,7 @@ export function useJournal(userId: string | null, isDemoMode: boolean) {
         .single();
 
       if (upsertErr || !data) {
-        setError(upsertErr?.message ?? 'Gagal membuat entri jurnal.');
+        setError(upsertErr?.message ?? 'Failed to create journal entry.');
         return null;
       }
 
@@ -213,7 +213,7 @@ export function useJournal(userId: string | null, isDemoMode: boolean) {
   const addVocabItem = useCallback(
     async (payload: AddVocabPayload): Promise<AddVocabResponse> => {
       if (!userId || !payload.word.trim()) {
-        return { ok: false, message: 'Kata vocab tidak boleh kosong.' };
+        return { ok: false, message: 'Word cannot be empty.' };
       }
       setError(null);
 
@@ -252,7 +252,7 @@ export function useJournal(userId: string | null, isDemoMode: boolean) {
 
       const entry = await ensureEntry(payload.languageId, payload.entryDate, payload.dailyTarget);
       if (!entry) {
-        return { ok: false, message: 'Gagal menyiapkan entri jurnal.' };
+        return { ok: false, message: 'Failed to prepare journal entry.' };
       }
 
       const { data, error: rpcErr } = await supabase.rpc('log_vocab_to_journal', {
@@ -266,7 +266,7 @@ export function useJournal(userId: string | null, isDemoMode: boolean) {
       });
 
       if (rpcErr || !data) {
-        const rawMsg = rpcErr?.message ?? 'Gagal menambah vocab.';
+        const rawMsg = rpcErr?.message ?? 'Failed to add vocab.';
         const friendlyMsg = rawMsg.includes('DUPLICATE_SAME_DAY:')
           ? rawMsg.replace(/^.*DUPLICATE_SAME_DAY:\s*/, '')
           : rawMsg;
@@ -344,7 +344,7 @@ export function useJournal(userId: string | null, isDemoMode: boolean) {
         .single();
 
       if (updErr || !data) {
-        setError(updErr?.message ?? 'Gagal memperbarui bank vocab.');
+        setError(updErr?.message ?? 'Failed to update vocab bank.');
         return;
       }
 

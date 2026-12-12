@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Edit3 } from 'lucide-react';
-import { formatIndonesianDate } from '../lib/date';
+import { formatDisplayDate } from '../lib/date';
+import { formatLanguageName } from '../lib/phonetics';
 import type { JournalEntry, Language, VocabBankItem, VocabItem } from '../types/journal';
 import { VocabInputRow } from './VocabInputRow';
 
@@ -48,32 +49,34 @@ export function JournalFeed({
     (e) => (e.vocab_count > 0 || e.notes.trim().length > 0) && e.vocab_count < e.target_snapshot
   ).length;
 
-  return (
-    <section className="composer-stack" aria-label="Daftar riwayat jurnal belajar">
-      <div className="feed-header">
-        <h2 className="section-title">Daftar Jurnal</h2>
+  const activeLangName = formatLanguageName(languageMap.get(activeLanguageId)) || 'Active Language';
 
-        <div className="filter-pills" role="group" aria-label="Filter daftar jurnal">
+  return (
+    <section className="composer-stack" aria-label="Journal history">
+      <div className="feed-header">
+        <h2 className="section-title">Journal History</h2>
+
+        <div className="filter-pills" role="group" aria-label="Filter journal history">
           <button
             type="button"
             className={`filter-pill ${filter === 'all' ? 'active' : ''}`}
             onClick={() => setFilter('all')}
           >
-            Semua
+            All
           </button>
           <button
             type="button"
             className={`filter-pill ${filter === 'active_lang' ? 'active' : ''}`}
             onClick={() => setFilter('active_lang')}
           >
-            {languageMap.get(activeLanguageId)?.name ?? 'Bahasa Aktif'}
+            {activeLangName}
           </button>
           <button
             type="button"
             className={`filter-pill ${filter === 'missed' ? 'active' : ''}`}
             onClick={() => setFilter('missed')}
           >
-            Kurang Target ({missedCount})
+            Missed Goal ({missedCount})
           </button>
         </div>
       </div>
@@ -82,8 +85,8 @@ export function JournalFeed({
         <div className="card">
           <p className="muted-text" style={{ margin: 0 }}>
             {filter === 'missed'
-              ? 'Semua entri jurnal sudah memenuhi target vocab harian!'
-              : 'Belum ada catatan jurnal. Mulai catat kosakata pertamamu di atas.'}
+              ? 'All journal entries met their daily vocab goal!'
+              : 'No journal entries yet. Log your first vocabulary word above.'}
           </p>
         </div>
       ) : (
@@ -108,17 +111,17 @@ export function JournalFeed({
                   <div className="journal-card-top">
                     <div className="journal-meta">
                       <span className="journal-date">
-                        {formatIndonesianDate(entry.entry_date, localToday)}
+                        {formatDisplayDate(entry.entry_date, localToday)}
                       </span>
-                      {lang && <span className="journal-lang-chip">{lang.name}</span>}
+                      {lang && <span className="journal-lang-chip">{formatLanguageName(lang)}</span>}
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span className={`status-badge ${isMissed ? 'missed' : 'met'}`}>
                         {isMissed ? <AlertCircle size={13} /> : <CheckCircle2 size={13} />}
                         {isMissed
-                          ? `Kurang target: ${entry.vocab_count}/${entry.target_snapshot}`
-                          : `Tercapai: ${entry.vocab_count}/${entry.target_snapshot}`}
+                          ? `Missed: ${entry.vocab_count}/${entry.target_snapshot}`
+                          : `Goal met: ${entry.vocab_count}/${entry.target_snapshot}`}
                       </span>
                       {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </div>
@@ -141,6 +144,7 @@ export function JournalFeed({
                           <VocabInputRow
                             key={item.id}
                             item={item}
+                            language={lang ?? null}
                             bankItem={item.bank_id ? bankMap.get(item.bank_id) : undefined}
                             onInspect={onInspectVocab}
                             readOnly
@@ -149,7 +153,7 @@ export function JournalFeed({
                       </ul>
                     ) : (
                       <p className="soft-text" style={{ margin: 0 }}>
-                        Belum ada kosakata dicatat pada entri ini.
+                        No vocab logged for this entry yet.
                       </p>
                     )}
 
@@ -164,7 +168,7 @@ export function JournalFeed({
                         }}
                       >
                         <Edit3 size={14} />
-                        Lanjut Edit Entri Ini
+                        Edit This Entry
                       </button>
                     </div>
                   </div>

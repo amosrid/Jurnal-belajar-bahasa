@@ -35,7 +35,7 @@ export function applyVocabLogToLocalState(
   const trimmedWord = input.word.trim();
   const norm = normalizeVocabWord(trimmedWord);
   if (!norm) {
-    return { ok: false, reason: 'EMPTY', message: 'Kata vocab tidak boleh kosong.' };
+    return { ok: false, reason: 'EMPTY', message: 'Word cannot be empty.' };
   }
 
   const now = new Date().toISOString();
@@ -80,7 +80,7 @@ export function applyVocabLogToLocalState(
       return {
         ok: false,
         reason: 'DUPLICATE_SAME_DAY',
-        message: `Vocab "${trimmedWord}" sudah dicatat pada tanggal ${input.entryDate}. Kamu baru bisa mencatat & menambah progresnya lagi di hari lain.`,
+        message: `"${trimmedWord}" is already logged on ${input.entryDate}. You can study it again on another day to increase mastery.`,
       };
     }
 

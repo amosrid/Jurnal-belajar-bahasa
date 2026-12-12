@@ -30,13 +30,13 @@ export function CustomLanguageModal({ open, onClose, onCreate }: CustomLanguageM
     <ModalDialog
       open={open}
       onClose={onClose}
-      title="Tambah Bahasa Custom"
+      title="Add Custom Language"
       titleId="custom-lang-dialog-title"
     >
       <form onSubmit={handleSubmit} className="composer-stack">
         <div className="field-group">
           <label className="field-label" htmlFor="custom-lang-name">
-            Nama Bahasa
+            Language Name
           </label>
           <input
             id="custom-lang-name"
@@ -44,7 +44,7 @@ export function CustomLanguageModal({ open, onClose, onCreate }: CustomLanguageM
             className="input"
             required
             autoFocus
-            placeholder="Mis. Korea, Spanyol, Jerman, Arab"
+            placeholder="e.g. Spanish, German, Arabic, French"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -52,14 +52,14 @@ export function CustomLanguageModal({ open, onClose, onCreate }: CustomLanguageM
 
         <div className="field-group">
           <label className="field-label" htmlFor="custom-lang-badge">
-            Label Singkat / Simbol (opsional)
+            Short Badge / Script (optional)
           </label>
           <input
             id="custom-lang-badge"
             type="text"
             className="input"
             maxLength={8}
-            placeholder="Mis. KR, ES, 한국어"
+            placeholder="e.g. ES, DE, 한국어"
             value={badgeLabel}
             onChange={(e) => setBadgeLabel(e.target.value)}
           />
@@ -67,7 +67,7 @@ export function CustomLanguageModal({ open, onClose, onCreate }: CustomLanguageM
 
         <div className="field-group">
           <label className="field-label" htmlFor="custom-lang-phonetic">
-            Bantuan Pelafalan
+            Reading Aid
           </label>
           <select
             id="custom-lang-phonetic"
@@ -75,18 +75,19 @@ export function CustomLanguageModal({ open, onClose, onCreate }: CustomLanguageM
             value={phoneticMode}
             onChange={(e) => setPhoneticMode(e.target.value as PhoneticMode)}
           >
-            <option value="none">Manual / Tidak perlu kolom pelafalan khusus</option>
-            <option value="romaji">Manual dengan kolom pelafalan (Romanisasi / IPA)</option>
-            <option value="pinyin">Auto-Pinyin (otomatis jika ada karakter Hanzi)</option>
+            <option value="none">None / No reading column needed</option>
+            <option value="romaji">Manual reading field (Pronunciation / IPA / Romaji)</option>
+            <option value="pinyin">Auto-Pinyin (Hanzi ↔ Pinyin)</option>
+            <option value="korean">Auto-Romanization (Korean Hangul)</option>
           </select>
         </div>
 
         <div className="dialog-actions">
           <button type="button" className="btn-ghost" onClick={onClose}>
-            Batal
+            Cancel
           </button>
           <button type="submit" className="btn-primary" disabled={saving || !name.trim()}>
-            {saving ? 'Menyimpan...' : 'Simpan Bahasa'}
+            {saving ? 'Saving...' : 'Save Language'}
           </button>
         </div>
       </form>

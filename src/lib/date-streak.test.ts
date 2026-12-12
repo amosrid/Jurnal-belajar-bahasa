@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildTrailingWeekStrip, computeLocalStreak, shiftIsoDate } from './date';
+import { buildTrailingWeekStrip, computeLocalStreak, formatDisplayDate, shiftIsoDate } from './date';
 
 describe('date & Duolingo-style streak calculation', () => {
+  it('formats display dates in English', () => {
+    expect(formatDisplayDate('2026-12-10', '2026-12-10')).toBe('Today');
+    expect(formatDisplayDate('2026-12-09', '2026-12-10')).toBe('Yesterday');
+    expect(formatDisplayDate('2026-12-08', '2026-12-10')).toContain('2026');
+  });
+
   it('shifts ISO dates cleanly across month and year boundaries', () => {
     expect(shiftIsoDate('2026-03-01', -1)).toBe('2026-02-28');
     expect(shiftIsoDate('2026-01-01', -1)).toBe('2025-12-31');

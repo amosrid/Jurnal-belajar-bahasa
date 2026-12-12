@@ -62,9 +62,10 @@ export function useLanguages(userId: string | null, isDemoMode: boolean) {
     // Safeguard: seed defaults if user has 0 languages
     if (list.length === 0) {
       const defaults = [
-        { user_id: userId, slug: 'inggris', name: 'Inggris', badge_label: 'EN', phonetic_mode: 'none', is_default: true },
+        { user_id: userId, slug: 'english', name: 'English', badge_label: 'EN', phonetic_mode: 'none', is_default: true },
         { user_id: userId, slug: 'mandarin', name: 'Mandarin', badge_label: '中文', phonetic_mode: 'pinyin', is_default: true },
-        { user_id: userId, slug: 'jepang', name: 'Jepang', badge_label: '日本語', phonetic_mode: 'romaji', is_default: true },
+        { user_id: userId, slug: 'japanese', name: 'Japanese', badge_label: '日本語', phonetic_mode: 'romaji', is_default: true },
+        { user_id: userId, slug: 'korean', name: 'Korean', badge_label: '한국어', phonetic_mode: 'korean', is_default: true },
       ];
       const { data: inserted, error: insertErr } = await supabase
         .from('languages')
@@ -141,7 +142,7 @@ export function useLanguages(userId: string | null, isDemoMode: boolean) {
         .single();
 
       if (insertErr || !data) {
-        setError(insertErr?.message ?? 'Gagal menambah bahasa custom.');
+        setError(insertErr?.message ?? 'Failed to add custom language.');
         return null;
       }
 

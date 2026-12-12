@@ -83,7 +83,7 @@ export function ModalDialog({ open, onClose, title, titleId, children }: ModalDi
         <button
           type="button"
           className="btn-icon"
-          aria-label="Tutup dialog"
+          aria-label="Close dialog"
           onClick={() => dialogRef.current?.close()}
         >
           <X size={18} />
