@@ -7,6 +7,7 @@ import {
 } from './shelfPetMatrices';
 import type { VocabBankItem } from '../types/journal';
 import {
+  getAmbientLines,
   getCompanionPetReaction,
   getCompanionTreat,
   getLanguageCheer,
@@ -109,6 +110,25 @@ describe('companion helpers (cheers, mini-quiz, prefs)', () => {
       mode: 'rest',
       placement: 'shelf',
     });
+  });
+
+  it('returns awake vs sleeping ambient bubble lines', () => {
+    const streak = { completed_today: false, daily_target: 5, today_vocab_total: 3, current_streak: 2 };
+    const mandarin = { slug: 'mandarin', name: 'Mandarin', phonetic_mode: 'pinyin' as const };
+
+    const awake = getAmbientLines({ language: mandarin, streak, sleeping: false });
+    expect(awake[0]).toBe('加油! Jiāyóu!');
+    expect(awake).toContain('2 more vocab to keep the flame lit!');
+
+    const asleep = getAmbientLines({ language: mandarin, streak, sleeping: true });
+    expect(asleep.every((line) => line.startsWith('Zzz'))).toBe(true);
+
+    const doneAsleep = getAmbientLines({
+      language: mandarin,
+      streak: { ...streak, completed_today: true },
+      sleeping: true,
+    });
+    expect(doneAsleep).toContain('Zzz... flame is safe, nap time~');
   });
 
   it('returns species-appropriate treat labels and pet reactions', () => {

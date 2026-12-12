@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Heart, Leaf, Sparkles, Volume2, X } from 'lucide-react';
 import {
   COMPANION_SPECIES_OPTIONS,
+  getAmbientLines,
   getCompanionPetReaction,
   getCompanionTreat,
   getLanguageCheer,
@@ -34,6 +35,7 @@ const MIN_X_PCT = 10;
 const MAX_X_PCT = 88;
 const WALK_SPEED_PCT_PER_SEC = 8.5;
 const IDLE_SLEEP_MS = 35000;
+const AMBIENT_ROTATE_MS = 12000;
 
 function zoneFromXPct(xPct: number): BubbleZone {
   if (xPct < 24) return 'left';
@@ -74,6 +76,7 @@ export function CozyShelfPet({
   const [walkFrame, setWalkFrame] = useState<0 | 1 | 2 | 3>(0);
   const [isBlinking, setIsBlinking] = useState(false);
   const [tailWag, setTailWag] = useState(false);
+  const [ambientIndex, setAmbientIndex] = useState(0);
 
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [quizWord, setQuizWord] = useState<VocabBankItem | null>(null);
@@ -322,6 +325,15 @@ export function CozyShelfPet({
     };
   }, [prefs.mode, effectiveBehavior, prefersReducedMotion, popoverOpen, reaction?.pose]);
 
+  // Rotate the always-on floating speech bubble lines
+  useEffect(() => {
+    if (!isFloating || prefs.mode === 'hidden') return;
+    const rotateTimer = window.setInterval(() => {
+      setAmbientIndex((prev) => prev + 1);
+    }, AMBIENT_ROTATE_MS);
+    return () => window.clearInterval(rotateTimer);
+  }, [isFloating, prefs.mode]);
+
   // Clear transient reaction bubble/pose after its duration
   useEffect(() => {
     if (!reaction) return;
@@ -374,6 +386,14 @@ export function CozyShelfPet({
   } else {
     effectivePose = WALK_POSES[walkFrame];
   }
+
+  const ambientLines = getAmbientLines({
+    language: activeLanguage,
+    streak,
+    sleeping: effectivePose === 'sleep',
+  });
+  const ambientText = ambientLines[ambientIndex % ambientLines.length];
+  const floatingBubbleText = reaction?.text ?? ambientText;
 
   const speciesLabel =
     COMPANION_SPECIES_OPTIONS.find((s) => s.value === prefs.species)?.label ?? 'Study Buddy';
@@ -448,9 +468,13 @@ export function CozyShelfPet({
     <div ref={containerRef} className={`shelf-pet-root ${isFloating ? 'is-floating' : ''}`}>
       {isFloating ? (
         <div className="floating-pet-stage">
-          {reaction?.text && !popoverOpen && (
-            <div className={`shelf-pet-bubble ${bubbleAlignClass}`} role="status">
-              {reaction.text}
+          {!popoverOpen && (
+            <div
+              key={floatingBubbleText}
+              className={`shelf-pet-bubble is-ambient ${bubbleAlignClass}`}
+              role={reaction?.text ? 'status' : undefined}
+            >
+              {floatingBubbleText}
             </div>
           )}
 

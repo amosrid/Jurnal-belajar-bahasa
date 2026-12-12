@@ -1353,6 +1353,27 @@ dialog::backdrop {
   pointer-events: none;
 }
 
+.shelf-pet-bubble.is-ambient {
+  white-space: normal;
+  width: max-content;
+  max-width: 220px;
+  border-radius: 14px;
+  padding: 5px 10px;
+  line-height: 1.35;
+  animation: shelf-pet-bubble-in 0.25s ease-out;
+}
+
+@keyframes shelf-pet-bubble-in {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
 .shelf-pet-bubble::after {
   content: '';
   position: absolute;
@@ -1530,7 +1551,8 @@ dialog::backdrop {
   }
 
   .shelf-pet-btn,
-  .shelf-pet-btn.is-celebrating {
+  .shelf-pet-btn.is-celebrating,
+  .shelf-pet-bubble.is-ambient {
     transition: none;
     animation: none;
   }

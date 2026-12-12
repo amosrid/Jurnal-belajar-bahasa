@@ -1,4 +1,4 @@
-import type { Language, VocabBankItem } from '../types/journal';
+import type { Language, StreakSummary, VocabBankItem } from '../types/journal';
 import { isJapaneseLanguage, isKoreanLanguage } from './phonetics';
 
 export type CompanionSpecies = 'red-panda' | 'cozy-cat' | 'fox';
@@ -189,6 +189,40 @@ export function getCompanionTreat(
     return { label: 'Fish Biscuit', reactionText: 'Purr~ tasty biscuit!' };
   }
   return { label: 'Sweet Berry', reactionText: 'Yip! Sweet forest berry!' };
+}
+
+/**
+ * Returns the always-on speech bubble lines for the companion.
+ * Awake lines mix the language cheer with streak progress; sleeping lines are calm nap messages.
+ */
+export function getAmbientLines(params: {
+  language: Pick<Language, 'slug' | 'name' | 'phonetic_mode'> | null | undefined;
+  streak: Pick<StreakSummary, 'completed_today' | 'daily_target' | 'today_vocab_total' | 'current_streak'>;
+  sleeping: boolean;
+}): string[] {
+  const { language, streak, sleeping } = params;
+  const remaining = Math.max(0, streak.daily_target - streak.today_vocab_total);
+
+  if (sleeping) {
+    return [
+      'Zzz... dreaming of new words~',
+      streak.completed_today
+        ? 'Zzz... flame is safe, nap time~'
+        : 'Zzz... wake me up when it\'s study time!',
+      'Zzz... rest well, study well.',
+    ];
+  }
+
+  return [
+    getLanguageCheer(language),
+    streak.completed_today
+      ? streak.current_streak > 1
+        ? `Goal done! ${streak.current_streak}-day streak!`
+        : 'Goal done! Flame is safe today!'
+      : `${remaining} more vocab to keep the flame lit!`,
+    'Small steps every day add up!',
+    'Click me for a quick recall quiz!',
+  ];
 }
 
 /**
