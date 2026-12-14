@@ -3,6 +3,11 @@ import { Calendar, Check, Volume2 } from 'lucide-react';
 import { formatDisplayDate } from '../lib/date';
 import { getLevelSystemForLanguage, getMasteryMeta, MASTERY_SCALE } from '../lib/levels';
 import { formatLanguageName, getJapaneseScriptLabel, isJapaneseLanguage, isKoreanLanguage } from '../lib/phonetics';
+import {
+  DAILY_MAX_XP_GAIN,
+  XP_PER_MASTERY_LEVEL,
+  type WordPracticeMeta,
+} from '../lib/practiceEngine';
 import { isSpeechSupported, speakWord } from '../lib/speech';
 import { getStudyHistoryForBankItem } from '../lib/vocabBankLogic';
 import type { JournalEntry, Language, VocabBankItem } from '../types/journal';
@@ -15,6 +20,7 @@ interface VocabDetailModalProps {
   language: Language | null;
   entries: JournalEntry[];
   localToday: string;
+  practiceMeta?: WordPracticeMeta | null;
   onUpdateBankItem: (
     bankId: string,
     patch: Partial<Pick<VocabBankItem, 'mastery_score' | 'level' | 'meaning' | 'reading'>>
@@ -28,6 +34,7 @@ export function VocabDetailModal({
   language,
   entries,
   localToday,
+  practiceMeta,
   onUpdateBankItem,
 }: VocabDetailModalProps) {
   const [meaning, setMeaning] = useState(bankItem?.meaning ?? '');
@@ -45,6 +52,11 @@ export function VocabDetailModal({
 
   const levelSystem = getLevelSystemForLanguage(language);
   const mastery = getMasteryMeta(bankItem.mastery_score);
+  const nextMastery = mastery.score < 5 ? getMasteryMeta(mastery.score + 1) : null;
+  const currentXp = mastery.score >= 5 ? 0 : Math.max(0, Math.min(XP_PER_MASTERY_LEVEL - 1, practiceMeta?.xp ?? 0));
+  const dailyCapped =
+    practiceMeta?.dailyDate === localToday &&
+    (practiceMeta?.dailyNetXpGained ?? 0) >= DAILY_MAX_XP_GAIN;
   const history = getStudyHistoryForBankItem(entries, bankItem);
   const isKorean = isKoreanLanguage(language);
   const scriptLabel = isJapaneseLanguage(language) ? getJapaneseScriptLabel(bankItem.word) : null;
@@ -100,7 +112,25 @@ export function VocabDetailModal({
         </div>
 
         <div className="field-group">
-          <span className="field-label">How well do you know this word?</span>
+          <div className="xp-detail-header">
+            <span className="field-label" style={{ margin: 0 }}>
+              How well do you know this word?
+            </span>
+            {nextMastery && (
+              <span className="soft-text" style={{ fontWeight: 700 }}>
+                {currentXp}/{XP_PER_MASTERY_LEVEL} XP to {nextMastery.label}
+                {dailyCapped ? ' • Daily cap' : ''}
+              </span>
+            )}
+          </div>
+          {nextMastery && (
+            <div className="xp-progress-track" aria-hidden="true">
+              <div
+                className="xp-progress-fill"
+                style={{ width: `${Math.round((currentXp / XP_PER_MASTERY_LEVEL) * 100)}%` }}
+              />
+            </div>
+          )}
           <div className="mastery-picker" role="group" aria-label="Vocab mastery level">
             {MASTERY_SCALE.map((step) => {
               const active = bankItem.mastery_score === step.score;

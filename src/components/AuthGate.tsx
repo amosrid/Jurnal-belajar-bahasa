@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { BookOpen, Flame, Sparkles } from 'lucide-react';
+import { validateAuthEmail } from '../lib/emailValidation';
 import { supabase } from '../lib/supabase';
 import { ShelfPetSprites } from './ShelfPetSprites';
 
@@ -16,17 +17,29 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
+  const liveEmailCheck = useMemo(() => {
+    if (!email.includes('@') || !email.includes('.')) return null;
+    return validateAuthEmail(email, mode);
+  }, [email, mode]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
 
-    setSubmitting(true);
     setError(null);
     setInfoMessage(null);
 
+    const validation = validateAuthEmail(email, mode);
+    if (!validation.valid) {
+      setError(validation.error ?? 'Please enter a valid email address.');
+      return;
+    }
+
+    setSubmitting(true);
+
     if (mode === 'login') {
       const { error: signInErr } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: validation.normalizedEmail,
         password,
       });
       if (signInErr) {
@@ -34,11 +47,11 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
       }
     } else {
       const { data, error: signUpErr } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: validation.normalizedEmail,
         password,
         options: {
           data: {
-            display_name: displayName.trim() || email.split('@')[0],
+            display_name: displayName.trim() || validation.normalizedEmail.split('@')[0],
           },
         },
       });
@@ -132,8 +145,35 @@ export function AuthGate({ onUseDemoMode }: AuthGateProps) {
               required
               placeholder="name@email.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError(null);
+              }}
             />
+            {liveEmailCheck?.isTypo && liveEmailCheck.suggestedEmail && (
+              <div className="meaning-suggestion" role="status">
+                <span className="meaning-suggestion-text">
+                  Did you mean <strong>{liveEmailCheck.suggestedEmail}</strong>?
+                </span>
+                <button
+                  type="button"
+                  className="meaning-use-btn"
+                  onClick={() => {
+                    if (liveEmailCheck.suggestedEmail) {
+                      setEmail(liveEmailCheck.suggestedEmail);
+                      setError(null);
+                    }
+                  }}
+                >
+                  Use this
+                </button>
+              </div>
+            )}
+            {mode === 'register' && liveEmailCheck?.isDummyOrDisposable && (
+              <span className="error-text" style={{ fontSize: '0.78rem' }}>
+                Dummy or disposable domains are blocked. Use a real email or Try Local Mode below.
+              </span>
+            )}
           </div>
 
           <div className="field-group">

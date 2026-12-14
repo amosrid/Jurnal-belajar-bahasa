@@ -27,7 +27,7 @@ export interface CompanionPrefs {
 export interface CompanionReaction {
   id: number;
   text: string;
-  pose: 'study' | 'celebrate' | null;
+  pose: 'study' | 'celebrate' | 'sit' | null;
   durationMs: number;
 }
 
@@ -223,6 +223,80 @@ export function getAmbientLines(params: {
     'Small steps every day add up!',
     'Click me for a quick recall quiz!',
   ];
+}
+
+/**
+ * Returns a companion reaction tailored to Practice (Flashcards & Match Pairs) events.
+ */
+export function getPracticeCoachReaction(
+  event:
+    | { kind: 'card-prompt' }
+    | { kind: 'answer-good'; xpApplied: number; cappedToday: boolean }
+    | { kind: 'answer-easy'; xpApplied: number; cappedToday: boolean }
+    | { kind: 'level-up'; word: string; nextMastery: number }
+    | { kind: 'combo'; combo: number }
+    | { kind: 'round-clear'; accuracyPct: number }
+    | { kind: 'mistake' }
+): CompanionReaction {
+  const id = Date.now();
+  switch (event.kind) {
+    case 'card-prompt':
+      return {
+        id,
+        text: 'Focus on the characters—no peeking!',
+        pose: 'study',
+        durationMs: 2600,
+      };
+    case 'level-up':
+      return {
+        id,
+        text: `Level Up! ${event.word} → ${event.nextMastery}/5!`,
+        pose: 'celebrate',
+        durationMs: 4000,
+      };
+    case 'answer-easy':
+      return {
+        id,
+        text: event.cappedToday
+          ? 'Instant recall! Daily mastery cap reached~'
+          : `Instant recall! +${event.xpApplied} XP!`,
+        pose: 'celebrate',
+        durationMs: 2800,
+      };
+    case 'answer-good':
+      return {
+        id,
+        text: event.cappedToday
+          ? 'Solid recall! Keep reinforcing~'
+          : `Nice memory! +${event.xpApplied} XP`,
+        pose: 'celebrate',
+        durationMs: 2600,
+      };
+    case 'combo':
+      return {
+        id,
+        text: `${event.combo}x Combo! Sharp eyes!`,
+        pose: 'celebrate',
+        durationMs: 2600,
+      };
+    case 'round-clear':
+      return {
+        id,
+        text:
+          event.accuracyPct >= 90
+            ? 'Flawless round! 加油! Jiāyóu!'
+            : `Round cleared (${event.accuracyPct}%)! Nice work!`,
+        pose: 'celebrate',
+        durationMs: 3600,
+      };
+    case 'mistake':
+      return {
+        id,
+        text: "No worries—mistakes build stronger memory!",
+        pose: 'sit',
+        durationMs: 2600,
+      };
+  }
 }
 
 /**

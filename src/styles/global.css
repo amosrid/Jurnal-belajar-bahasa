@@ -614,12 +614,22 @@ button {
 /* Main View Tabs */
 .view-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
   background: var(--surface-tint);
   padding: 5px;
   border-radius: var(--radius-md);
   border: 1px solid var(--line);
+}
+
+.view-tab-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  line-height: 1.3;
 }
 
 .view-tab {
@@ -1545,6 +1555,681 @@ dialog::backdrop {
   color: var(--ink);
 }
 
+/* Visually hidden live region (Modern Web Guidance dynamic-sort) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Vocab Bank Overhaul — Compact 2-Row Toolbar (620px-friendly) */
+.bank-mini-toggles {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.bank-mini-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.bank-mini-toggle:hover {
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+
+.bank-mini-toggle.active {
+  background: var(--yellow-soft);
+  border-color: var(--yellow-deep);
+  color: var(--ink);
+}
+
+.bank-toolbar-row1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bank-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.bank-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.bank-search-input {
+  padding: 7px 10px 7px 30px;
+  font-size: 0.85rem;
+}
+
+.bank-tool-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.bank-tool-icon.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--card);
+}
+
+.bank-practice-cta {
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bank-toolbar-row2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bank-select-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bank-compact-select {
+  width: auto;
+  padding: 5px 8px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+
+.bank-status-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.bank-slim-pill {
+  padding: 4px 9px;
+  font-size: 0.74rem;
+}
+
+.bank-reset-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 6px;
+}
+
+.bank-reset-link:hover {
+  color: var(--ink);
+}
+
+.bank-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* Compact List View */
+.bank-compact-list {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.bank-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44px;
+  transition: background-color 0.12s ease;
+}
+
+.bank-row:last-child {
+  border-bottom: none;
+}
+
+.bank-row:hover {
+  background: rgba(246, 196, 69, 0.12);
+}
+
+.bank-row-trigger {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+
+.bank-row-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.bank-row-word {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.bank-row-reading {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+  flex-shrink: 0;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.is-hidden-reading {
+  filter: blur(5px);
+  opacity: 0.35;
+  user-select: none;
+}
+
+.bank-row:hover .is-hidden-reading,
+.bank-row:focus-within .is-hidden-reading,
+.bank-card:hover .is-hidden-reading,
+.bank-card:focus-within .is-hidden-reading {
+  filter: none;
+  opacity: 1;
+}
+
+.bank-row-meaning {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.bank-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bank-row-speak {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+/* 2-Column Card Grid View */
+.bank-grid-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bank-card.is-grid-card {
+  padding: 10px 12px;
+  align-items: flex-start;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
+.bank-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.bank-grid-meaning {
+  text-align: left;
+  font-size: 0.82rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 5-Dot Compact Mastery & Due Indicators */
+.mastery-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mastery-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(59, 43, 33, 0.14);
+}
+
+.mastery-dots.tone-low .mastery-dot.filled {
+  background: var(--danger);
+}
+
+.mastery-dots.tone-mid .mastery-dot.filled {
+  background: var(--yellow-deep);
+}
+
+.mastery-dots.tone-high .mastery-dot.filled {
+  background: var(--success);
+}
+
+.due-pill {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--yellow-soft);
+  color: #8c5e07;
+  border: 1px solid #ead089;
+  line-height: 1.3;
+}
+
+.xp-micro-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 6px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.xp-detail-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.xp-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(59, 43, 33, 0.09);
+  overflow: hidden;
+  margin: 2px 0 4px;
+}
+
+.xp-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--yellow-deep);
+  transition: width 0.2s ease;
+}
+
+.bank-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 2px;
+}
+
+/* Practice Arena (Anki Flashcards & Match Pairs) */
+.practice-scope-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.practice-subset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 10px;
+  border-radius: 999px;
+  background: var(--yellow-soft);
+  border: 1px solid #e2c574;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.practice-coach-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 12px 3px 8px;
+  max-width: 100%;
+}
+
+.practice-coach-text {
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.flashcard-surface {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 18px 16px 14px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.flashcard-surface.is-flipped {
+  background: #fffcf2;
+  border-color: #e4c66c;
+}
+
+.flashcard-top-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.flashcard-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.flashcard-script {
+  font-size: 2.35rem;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.flashcard-reading {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.flashcard-meaning-prompt {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.flashcard-answer-block {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.flashcard-meaning-reveal {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.flashcard-utility-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.anki-rating-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.anki-rate-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.anki-rate-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.anki-rate-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.anki-rate-btn.tone-again {
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
+  color: #9e2620;
+}
+
+.anki-rate-btn.tone-hard {
+  background: var(--yellow-soft);
+  border-color: #ead089;
+  color: #8c5e07;
+}
+
+.anki-rate-btn.tone-good {
+  background: var(--success-bg);
+  border-color: var(--success-line);
+  color: var(--success);
+}
+
+.anki-rate-btn.tone-easy {
+  background: #e6f2fa;
+  border-color: #b7d7ec;
+  color: #1f5c85;
+}
+
+.anki-rate-title {
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.anki-rate-sub {
+  font-size: 0.69rem;
+  font-weight: 600;
+  opacity: 0.86;
+}
+
+/* Match Pairs 2-Column Board */
+.match-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.match-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.match-tile {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease, opacity 0.2s ease;
+}
+
+.match-tile:hover:not(:disabled) {
+  border-color: var(--yellow-deep);
+  background: #fffaf0;
+}
+
+.match-tile.is-selected {
+  border-color: var(--ink);
+  background: var(--yellow-soft);
+  transform: scale(1.015);
+}
+
+.match-tile.is-matched {
+  border-color: var(--success-line);
+  background: var(--success-bg);
+  color: var(--success);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.match-tile.is-wrong {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: #9e2620;
+  animation: match-shake 0.36s ease;
+}
+
+@keyframes match-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.match-tile-text {
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.match-tile.is-script-tile .match-tile-text {
+  font-size: 1.25rem;
+}
+
+.match-tile-sub {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.practice-summary-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 8px 6px;
+}
+
+.practice-levelup-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.match-results-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.match-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shelf-pet-actor-wrap {
     transition: none;
@@ -1552,13 +2237,39 @@ dialog::backdrop {
 
   .shelf-pet-btn,
   .shelf-pet-btn.is-celebrating,
-  .shelf-pet-bubble.is-ambient {
+  .shelf-pet-bubble.is-ambient,
+  .match-tile.is-wrong {
     transition: none;
     animation: none;
   }
 }
 
 @media (max-width: 520px) {
+  .view-tab {
+    font-size: 0.78rem;
+    padding: 8px 6px;
+    gap: 4px;
+  }
+
+  .bank-toolbar-row1 {
+    flex-wrap: wrap;
+  }
+
+  .bank-search-wrap {
+    flex: 1 1 100%;
+  }
+
+  .bank-grid-list {
+    grid-template-columns: 1fr;
+  }
+
+  .anki-rating-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .flashcard-script {
+    font-size: 1.95rem;
+  }
   .vocab-form-grid {
     grid-template-columns: 1fr;
   }

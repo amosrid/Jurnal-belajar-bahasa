@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookMarked, BookOpen, X } from 'lucide-react';
+import { BookMarked, BookOpen, GraduationCap, X } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { CozyShelfPet } from './components/CozyShelfPet';
 import { CustomLanguageModal } from './components/CustomLanguageModal';
@@ -8,6 +8,7 @@ import { JournalComposer } from './components/JournalComposer';
 import { JournalFeed } from './components/JournalFeed';
 import { LanguageSelector } from './components/LanguageSelector';
 import { ModalDialog } from './components/ModalDialog';
+import { PracticeView } from './components/PracticeView';
 import { SettingsModal } from './components/SettingsModal';
 import { VocabBankView } from './components/VocabBankView';
 import { VocabDetailModal } from './components/VocabDetailModal';
@@ -25,6 +26,15 @@ import { buildTrailingWeekStrip, getLocalToday } from './lib/date';
 import { normalizeVocabWord } from './lib/levels';
 import { DEMO_USER_ID, resetLocalState } from './lib/localStore';
 import { formatLanguageName } from './lib/phonetics';
+import {
+  countDueWords,
+  getWordPracticeMeta,
+  loadPracticeSrsMap,
+  resetWordPracticeXp,
+  savePracticeSrsMap,
+  type PracticeSrsMap,
+  type WordPracticeMeta,
+} from './lib/practiceEngine';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import type { PhoneticMode, VocabBankItem, VocabItem } from './types/journal';
 
@@ -34,12 +44,16 @@ export function App() {
   const [useDemoMode, setUseDemoMode] = useState<boolean>(!isSupabaseConfigured);
 
   const localToday = getLocalToday();
-  const [activeTab, setActiveTab] = useState<'journal' | 'bank'>('journal');
+  const [activeTab, setActiveTab] = useState<'journal' | 'bank' | 'practice'>('journal');
   const [selectedDate, setSelectedDate] = useState<string>(localToday);
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [inspectedBankId, setInspectedBankId] = useState<string | null>(null);
   const [pendingDeleteLangId, setPendingDeleteLangId] = useState<string | null>(null);
+  const [practiceSubsetIds, setPracticeSubsetIds] = useState<string[] | null>(null);
+  const [practiceSrsMap, setPracticeSrsMap] = useState<PracticeSrsMap>(() =>
+    loadPracticeSrsMap()
+  );
   const [companionPrefs, setCompanionPrefs] = useState<CompanionPrefs>(() =>
     loadCompanionPrefs()
   );
@@ -252,9 +266,57 @@ export function App() {
     setCompanionReaction(null);
   }, []);
 
+  const handleUpdateSrsEntry = useCallback((bankId: string, nextMeta: WordPracticeMeta) => {
+    setPracticeSrsMap((prev) => {
+      const next = { ...prev, [bankId]: nextMeta };
+      savePracticeSrsMap(next);
+      return next;
+    });
+  }, []);
+
+  const handleUpdateBankMastery = useCallback(
+    async (bankId: string, nextMastery: number) => {
+      await updateBankItem(bankId, { mastery_score: nextMastery });
+    },
+    [updateBankItem]
+  );
+
+  const handleUpdateBankItemFromModal = useCallback(
+    async (
+      bankId: string,
+      patch: Partial<Pick<VocabBankItem, 'mastery_score' | 'level' | 'meaning' | 'reading'>>
+    ) => {
+      await updateBankItem(bankId, patch);
+      if (patch.mastery_score !== undefined) {
+        setPracticeSrsMap((prev) => {
+          const next = {
+            ...prev,
+            [bankId]: resetWordPracticeXp(prev, bankId, localToday),
+          };
+          savePracticeSrsMap(next);
+          return next;
+        });
+      }
+    },
+    [updateBankItem, localToday]
+  );
+
+  const handleStartPracticeFromBank = useCallback((filteredIds: string[]) => {
+    setPracticeSubsetIds(filteredIds.length > 0 ? filteredIds : null);
+    setActiveTab('practice');
+  }, []);
+
+  const activeLangDueCount = useMemo(() => {
+    const scoped = activeLanguageId
+      ? vocabBank.filter((item) => item.language_id === activeLanguageId)
+      : vocabBank;
+    return countDueWords(scoped, practiceSrsMap);
+  }, [vocabBank, activeLanguageId, practiceSrsMap]);
+
   const handleSelectLanguage = useCallback(
     (id: string) => {
       setActiveLanguageId(id);
+      setPracticeSubsetIds(null);
       const selected = languages.find((l) => l.id === id);
       if (selected && companionPrefs.mode !== 'hidden') {
         setCompanionReaction({
@@ -394,6 +456,19 @@ export function App() {
           <BookMarked size={15} />
           Vocab Bank ({vocabBank.length})
         </button>
+        <button
+          type="button"
+          className={`view-tab ${activeTab === 'practice' ? 'active' : ''}`}
+          onClick={() => setActiveTab('practice')}
+        >
+          <GraduationCap size={15} />
+          Practice
+          {activeLangDueCount > 0 && (
+            <span className="view-tab-badge" aria-label={`${activeLangDueCount} due`}>
+              {activeLangDueCount}
+            </span>
+          )}
+        </button>
       </nav>
 
       {activeTab === 'journal' ? (
@@ -427,7 +502,7 @@ export function App() {
             onInspectVocab={handleInspectVocabItem}
           />
         </>
-      ) : (
+      ) : activeTab === 'bank' ? (
         <VocabBankView
           key={activeLanguage?.id ?? 'none'}
           vocabBank={vocabBank}
@@ -435,7 +510,24 @@ export function App() {
           languages={languages}
           activeLanguage={activeLanguage}
           localToday={localToday}
+          srsMap={practiceSrsMap}
           onSelectBankItem={(item) => setInspectedBankId(item.id)}
+          onStartPractice={handleStartPracticeFromBank}
+        />
+      ) : (
+        <PracticeView
+          key={`${activeLanguage?.id ?? 'none'}:${practiceSubsetIds ? practiceSubsetIds.join(',') : 'all'}`}
+          vocabBank={vocabBank}
+          languages={languages}
+          activeLanguage={activeLanguage}
+          localToday={localToday}
+          srsMap={practiceSrsMap}
+          onUpdateSrsEntry={handleUpdateSrsEntry}
+          onUpdateBankMastery={handleUpdateBankMastery}
+          subsetIds={practiceSubsetIds}
+          onClearSubset={() => setPracticeSubsetIds(null)}
+          companionSpecies={companionPrefs.species}
+          onTriggerCompanionReaction={setCompanionReaction}
         />
       )}
 
@@ -472,7 +564,12 @@ export function App() {
         language={inspectedLanguage}
         entries={entries}
         localToday={localToday}
-        onUpdateBankItem={updateBankItem}
+        practiceMeta={
+          inspectedBankItem
+            ? getWordPracticeMeta(practiceSrsMap, inspectedBankItem.id, localToday)
+            : null
+        }
+        onUpdateBankItem={handleUpdateBankItemFromModal}
       />
 
       <ModalDialog
